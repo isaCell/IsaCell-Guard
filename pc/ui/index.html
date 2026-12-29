@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>IsaCell Guard PC</title>
+<style>
+:root{--bg:#05070d;--card:#0d1220;--line:#1c2540;--text:#eaf2ff;--soft:#7f8baa;--cyan:#22e6ff;--violet:#8b5cf6;--red:#ff5c7a;--amber:#ffb547;--green:#3ddc97}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:14px "Segoe UI",system-ui,sans-serif;height:100vh;display:grid;grid-template-columns:250px 1fr;overflow:hidden}
+aside{border-right:1px solid var(--line);padding:18px;overflow:auto}
+main{display:flex;flex-direction:column;min-width:0;height:100vh}
+h1{font-size:19px;letter-spacing:.08em;white-space:nowrap;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;color:transparent}
+h3{font-size:11px;letter-spacing:.12em;color:var(--soft);margin:18px 0 8px;text-transform:uppercase}
+button,select,input[type=search]{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 14px}
+button{cursor:pointer}button:hover{border-color:var(--cyan)}button:disabled{opacity:.4;cursor:default}
+aside button,aside select{display:block;width:100%;text-align:left;margin-bottom:6px;border-radius:12px}
+.primary{background:linear-gradient(90deg,var(--cyan),var(--violet));border:0;color:var(--bg);font-weight:700;text-align:center!important}
+.danger{border-color:var(--red);color:var(--red)}
+header{display:flex;gap:10px;padding:16px 20px 8px;align-items:center;flex-wrap:wrap}
+header input{flex:1;min-width:180px}
+#summary{padding:0 20px 8px;font-size:18px}
+#info{color:var(--soft);font-size:12px;margin-top:4px}
+#chips{display:flex;gap:8px;padding:0 20px 10px;flex-wrap:wrap}
+.on{border-color:var(--cyan);color:var(--cyan)}
+#list{flex:1;overflow:auto;padding:0 20px 20px}
+.row{display:grid;grid-template-columns:22px minmax(0,1.2fr) minmax(0,1.6fr) 90px;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:6px;cursor:pointer}
+.row.l3{border-color:var(--red)}.row.l2{border-color:var(--amber)}.row.l1{border-color:#4c3a86}
+.row.sel{background:#10203a}.name{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--soft);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.why{color:var(--soft);font-size:12px}
+.badge{font-size:11px;font-weight:700;text-align:right}
+input[type=checkbox]{accent-color:var(--cyan);width:17px;height:17px}
+#bar{border-top:1px solid var(--line);padding:12px 20px;display:none;gap:8px;flex-wrap:wrap;align-items:center}
+#empty{color:var(--soft);text-align:center;padding:50px 20px;white-space:pre-line;line-height:1.7}
+dialog{background:#0a0f1c;color:var(--text);border:1px solid var(--violet);border-radius:18px;padding:22px;margin:auto;max-width:560px;width:92%;max-height:86vh}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+dialog pre{white-space:pre-wrap;font:13px Consolas,monospace;margin:12px 0;max-height:45vh;overflow:auto}
+dialog img{display:block;max-width:100%;max-height:62vh;margin:12px auto}
+dialog .end{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#wait{position:fixed;inset:0;background:rgba(5,7,13,.8);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:5}
+.spin{width:46px;height:46px;border:4px solid var(--line);border-top-color:var(--cyan);border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+</style></head><body>
+<aside>
+  <h1>ISACELL GUARD</h1><div id="info">Sin teléfono</div>
+  <h3>Teléfono</h3>
+  <select id="device"></select>
+  <button id="scan" class="primary">Analizar</button>
+  <button id="adb" hidden>⬇ Descargar ADB de Google</button>
+  <h3>Cuando sale el anuncio</h3>
+  <button data-ui="onscreen">¿Qué hay en pantalla?</button>
+  <button data-ui="shot">Captura de pantalla</button>
+  <h3>Proteger</h3>
+  <button data-ui="home">Restaurar lanzador</button>
+  <button data-tool="block_installers" data-ask="Quitar el permiso de instalar apps a todo lo que no sea una tienda.">Bloquear instaladores</button>
+  <button data-tool="dns_on" data-ask="Activar el DNS privado de AdGuard. Las búsquedas de direcciones del teléfono pasarán por AdGuard.">Bloquear anuncios (DNS)</button>
+  <button data-tool="dns_off">Quitar DNS</button>
+  <button data-tool="admins">Administradores</button>
+  <h3>Más</h3>
+  <button data-ui="install">Instalar APK / APKS</button>
+  <button data-ui="report">Guardar informe</button>
+  <button data-tool="reboot" data-ask="Reiniciar el teléfono.">Reiniciar teléfono</button>
+  <button data-tool="usb_off" data-ask="Apagar la depuración USB. Hazlo al terminar; para volver a usar este programa habrá que activarla en el teléfono.">Terminar: apagar depuración</button>
+</aside>
+<main>
+  <header><input id="search" type="search" placeholder="Buscar app o paquete"><button id="mark">Marcar sospechosas</button><button id="clear">Desmarcar todo</button></header>
+  <div id="summary"></div><div id="chips"></div>
+  <div id="list"><div id="empty">Conecta el teléfono por USB y activa la depuración USB:
+Ajustes → Acerca del teléfono → toca 7 veces «Número de compilación»
+Ajustes → Sistema → Opciones de desarrollador → Depuración USB
+Acepta el aviso que sale en el teléfono y pulsa Analizar.</div></div>
+  <div id="bar">
+    <b id="count"></b>
+    <button class="danger" data-act="uninstall">Desinstalar</button>
+    <button data-act="disable">Desactivar</button><button data-act="enable">Activar</button><button data-act="restore">Restaurar</button>
+    <button data-act="stop">Detener</button><button data-act="mute">Sin notificaciones</button><button data-act="unmute">Con notificaciones</button>
+    <button data-act="nooverlay">No salir encima</button><button data-act="noinstall">No instalar apps</button><button data-act="noaccess">Quitar accesibilidad</button>
+    <button data-act="backup">Respaldar</button>
+    <label><input id="backup" type="checkbox" checked> respaldar antes de desinstalar</label>
+  </div>
+</main>
+<input id="file" type="file" accept=".apk,.apks" hidden>
+<dialog id="dlg"></dialog>
+<div id="wait"><div class="spin"></div><div id="waitText"></div></div>
+<script>
+const token = location.hash.slice(1);
+history.replaceState(null, "", "/");
+new EventSource("/api/alive?t=" + encodeURIComponent(token));
+const $ = id => document.getElementById(id);
+// everything that comes from the phone is written as text, never as HTML
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+let data = null, filter = "risk", picked = new Set(), serial = "";
+const emptyBox = $("empty");
+const FILTERS = { risk: ["Sospechosas", a => a.level >= 2], ads: ["Con anuncios", a => a.ads > 0], user: ["Instaladas", a => !a.system && !a.removed],
+  system: ["De fábrica", a => a.system], off: ["Desactivadas", a => a.disabled], gone: ["Eliminadas", a => a.removed], all: ["Todas", a => true] };
+const NAMES = ["", "ANUNCIOS", "REVISAR", "ALTO"], COLORS = ["", "var(--violet)", "var(--amber)", "var(--red)"];
+
+async function api(path, body, raw) {
+  const opt = { headers: { "X-Token": token } };
+  if (body !== undefined) { opt.method = "POST"; opt.body = body instanceof Blob ? body : JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  if (raw && r.ok) return r.blob();
+  const j = await r.json().catch(() => ({ error: "Respuesta no válida" }));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+async function busy(text, job) {
+  $("waitText").textContent = text; $("wait").style.display = "flex";
+  try { return await job(); }
+  catch (e) { show("No se pudo", e.message); }
+  finally { $("wait").style.display = "none"; }
+}
+function show(title, body, buttons) {
+  const d = $("dlg"); d.replaceChildren(el("h2", "", title));
+  if (typeof body === "string") d.append(el("pre", "", body)); else if (body) d.append(body);
+  const end = el("div", "end");
+  for (const [name, fn, cls] of buttons || [["Cerrar"]]) { const b = el("button", cls, name); b.onclick = () => { d.close(); fn && fn(); }; end.append(b); }
+  d.append(end); if (!d.open) d.showModal();
+}
+
+async function refresh() {
+  try {
+    const s = await api("/api/state");
+    $("adb").hidden = !!s.adb || !s.canDownload;
+    const sel = $("device"); const before = sel.value; sel.replaceChildren();
+    for (const d of s.devices) { const o = el("option", "", (d.model || d.serial) + (d.state === "device" ? "" : d.state === "unauthorized" ? " — acepta en el teléfono" : " — " + d.state)); o.value = d.serial; o.disabled = d.state !== "device"; sel.append(o); }
+    if (!s.devices.length) { const o = el("option", "", s.adb ? "Ningún teléfono" : "Falta ADB"); o.value = ""; sel.append(o); }
+    const ready = s.devices.filter(d => d.state === "device");
+    sel.value = ready.some(d => d.serial === before) ? before : ready.length ? ready[0].serial : "";
+    if (serial && sel.value !== serial) { serial = ""; data = null; picked.clear(); $("info").textContent = "Sin teléfono"; draw(); }
+  } catch (e) { }
+}
+
+async function scan() {
+  const target = $("device").value;
+  if (!target) return show("No hay teléfono", "Conéctalo, activa la depuración USB y acepta el aviso en su pantalla.");
+  await busy("Analizando el teléfono… puede tardar un par de minutos", async () => {
+    data = await api("/api/scan", { serial: target });
+    serial = target;
+    picked = new Set([...picked].filter(p => data.apps.some(a => a.pkg === p)));
+    $("info").textContent = data.info;
+    draw();
+  });
+}
+
+function visible() {
+  const q = $("search").value.trim().toLowerCase();
+  return data ? data.apps.filter(a => FILTERS[filter][1](a) && (a.label + " " + a.pkg).toLowerCase().includes(q)) : [];
+}
+function draw() {
+  const chips = $("chips"); chips.replaceChildren();
+  $("summary").textContent = "";
+  if (!data) { $("list").replaceChildren(emptyBox); $("bar").style.display = "none"; return; }
+  for (const [key, [name, test]] of Object.entries(FILTERS)) {
+    const b = el("button", key === filter ? "on" : "", name + " " + data.apps.filter(test).length);
+    b.onclick = () => { filter = key; draw(); }; chips.append(b);
+  }
+  const high = data.apps.filter(a => a.level === 3).length, review = data.apps.filter(a => a.level === 2).length;
+  const s = $("summary");
+  s.textContent = ([high ? high + " de riesgo alto" : "", review ? review + " para revisar" : ""].filter(Boolean).join(" · ") || "Sin señales de riesgo") + (data.names ? "" : "  (sin nombres: el teléfono no los entregó, se ven los paquetes)");
+  s.style.color = high ? "var(--red)" : review ? "var(--amber)" : "var(--green)";
+  const rows = visible().map(a => {
+    const r = el("div", "row l" + a.level + (picked.has(a.pkg) ? " sel" : ""));
+    const c = el("input"); c.type = "checkbox"; c.checked = picked.has(a.pkg);
+    const who = el("div"); who.style.minWidth = 0;
+    who.append(el("div", "name", a.label + (a.current ? "  🏠" : "") + (a.disabled ? "  (desactivada)" : "")), el("div", "sub", a.pkg));
+    const badge = el("div", "badge", a.protected ? "ESENCIAL" : NAMES[a.level]); badge.style.color = a.protected ? "var(--soft)" : COLORS[a.level];
+    r.append(c, who, el("div", "why", a.reasons.join(" · ")), badge);
+    r.onclick = () => { picked.has(a.pkg) ? picked.delete(a.pkg) : picked.add(a.pkg); draw(); };
+    return r;
+  });
+  const list = $("list"), at = list.scrollTop;
+  list.replaceChildren(...(rows.length ? rows : [el("div", "sub", "Nada en esta lista.")]));
+  list.scrollTop = at;
+  $("bar").style.display = picked.size ? "flex" : "none";
+  $("count").textContent = picked.size + (picked.size === 1 ? " marcada" : " marcadas");
+}
+const label = pkg => (data && data.apps.find(a => a.pkg === pkg) || {}).label || pkg;
+
+function act(action, name) {
+  const pkgs = [...picked];
+  const list = pkgs.map(p => "• " + label(p) + "  (" + p + ")").join("\n");
+  show("¿" + name + " " + pkgs.length + (pkgs.length === 1 ? " app?" : " apps?"), list, [["Cancelar"], [name, () => run(action, pkgs), action === "uninstall" ? "danger" : ""]]);
+}
+async function run(action, pkgs) {
+  const done = await busy("Trabajando en el teléfono…", () => api("/api/action", { serial, action, pkgs, backup: $("backup").checked }));
+  if (!done) return;
+  const text = done.results.map(r => (r.ok ? "✓ " : "✗ ") + label(r.pkg) + ": " + r.msg).join("\n");
+  for (const r of done.results) if (r.ok) picked.delete(r.pkg);
+  if (action !== "backup") await scan();
+  show("Resultado", text);
+}
+async function tool(action, arg) {
+  if (!serial) return show("Primero analiza el teléfono", "");
+  const r = await busy("Un momento…", () => api("/api/tool", { serial, action, arg }));
+  if (r && r.text) show("Listo", r.text);
+  return r;
+}
+
+const UI = {
+  async onscreen() {
+    const r = await tool("onscreen"); if (!r) return;
+    const box = el("div"); box.style.margin = "12px 0";
+    const add = (title, pkgs) => { box.append(el("h3", "", title));
+      if (!pkgs.length) box.append(el("div", "sub", "Nada"));
+      for (const p of pkgs) { const b = el("button", "", "Marcar " + label(p) + " — " + p); b.style.cssText = "display:block;margin-bottom:6px"; b.onclick = () => { picked.add(p); filter = "all"; $("search").value = p; $("dlg").close(); draw(); }; box.append(b); } };
+    add("App en pantalla", r.front ? [r.front] : []);
+    add("Ventanas flotando encima", r.floating || []);
+    show("Ahora mismo en el teléfono", box);
+  },
+  async shot() {
+    if (!serial) return show("Primero analiza el teléfono", "");
+    const blob = await busy("Capturando…", () => api("/api/screenshot?serial=" + encodeURIComponent(serial), {}, true));
+    if (!blob) return;
+    const img = el("img"); img.src = URL.createObjectURL(blob);
+    show("Captura", img);
+  },
+  home() {
+    if (!data) return show("Primero analiza el teléfono", "");
+    const box = el("div"); box.style.margin = "12px 0";
+    for (const c of data.launchers.filter(c => !c.includes("FallbackHome"))) {
+      const pkg = c.split("/")[0], b = el("button", "", label(pkg) + (c === data.current ? "  (actual)" : "") + " — " + pkg);
+      b.style.cssText = "display:block;width:100%;margin-bottom:6px";
+      b.onclick = async () => { $("dlg").close(); if (await tool("sethome", c)) { await scan(); } };
+      box.append(b);
+    }
+    show("Elige la pantalla de inicio", box, [["Elegir en el teléfono", () => tool("homesettings")], ["Cerrar"]]);
+  },
+  install() { if (!serial) return show("Primero analiza el teléfono", ""); $("file").value = ""; $("file").click(); },
+  report() {
+    if (!data) return show("Primero analiza el teléfono", "");
+    const text = "Informe IsaCell Guard — " + new Date().toLocaleString() + "\n" + data.info + "\n\n" +
+      data.apps.filter(a => a.level >= 2).map(a => NAMES[a.level] + ": " + a.label + " (" + a.pkg + ")\n  " + a.reasons.join("\n  ")).join("\n\n") + "\n";
+    const a = el("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = "informe-nova-guard.txt"; a.click();
+  }
+};
+document.querySelectorAll("[data-ui]").forEach(b => b.onclick = () => UI[b.dataset.ui]());
+document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => {
+  const go = () => tool(b.dataset.tool);
+  b.dataset.ask ? show(b.textContent + "?", b.dataset.ask, [["Cancelar"], ["Continuar", go]]) : go();
+});
+document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => act(b.dataset.act, b.textContent));
+$("scan").onclick = scan;
+$("search").oninput = draw;
+$("mark").onclick = () => { if (data) { data.apps.filter(a => a.level >= 2 && !a.protected).forEach(a => picked.add(a.pkg)); filter = "risk"; $("search").value = ""; draw(); } };
+$("clear").onclick = () => { picked.clear(); draw(); };
+$("adb").onclick = () => show("Descargar ADB", "Se descargará platform-tools desde dl.google.com y se guardará junto al programa. Aplican los términos del SDK de Android.",
+  [["Cancelar"], ["Descargar", async () => { const r = await busy("Descargando…", () => api("/api/getadb", {})); if (r) { show("Listo", r.text); refresh(); } }]]);
+$("file").onchange = async () => {
+  const f = $("file").files[0]; if (!f) return;
+  const r = await busy("Instalando " + f.name, () => api("/api/install?serial=" + encodeURIComponent(serial) + "&name=" + encodeURIComponent(f.name), f));
+  if (r) { await scan(); show("Listo", r.text); }
+};
+refresh(); setInterval(refresh, 4000);
+</script></body></html>

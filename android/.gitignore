@@ -1,0 +1,7 @@
+out/
+cls/
+dex/
+test/cls/
+*.jks
+*.keystore
+gen/
